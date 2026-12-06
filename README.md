@@ -14,18 +14,20 @@
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-111111">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-18%20%2B%20PostGIS%203.6-1E6FC4">
   <img alt="EPANET" src="https://img.shields.io/badge/EPANET-2.2%20(WNTR)-12A4EE">
-  <img alt="Licencia" src="https://img.shields.io/badge/licencia-propietaria-555555">
+  <img alt="Licencia" src="https://img.shields.io/badge/licencia-AGPL--3.0-1E6FC4">
+  <img alt="IA" src="https://img.shields.io/badge/IA-STUMPY%20%C2%B7%20N--HiTS%20%C2%B7%20Monte%20Carlo-12A4EE">
 </p>
 
 <p align="center">
   <img src="docs/assets/aquality-logo.svg" alt="Logo de Aquality" width="56">
 </p>
 
-> **Repositorio de presentación.** El desarrollo de Aquality vive en un repositorio privado.
-> Aquí se publican la presentación del producto, sus capturas y el código de una
-> **versión temprana** (v9, con su nombre interno anterior) como muestra de trabajo. La versión actual, reconstruida por fases con
-> el estándar descrito abajo, no se publica. Todo el contenido es software propietario:
-> ver [`LICENSE`](LICENSE).
+> **Software libre (AGPL-3.0).** Este repositorio publica el código de una **versión
+> temprana** de Aquality (v9, con su nombre interno anterior) bajo la licencia
+> [GNU AGPL-3.0](LICENSE): puede usarlo, estudiarlo, modificarlo y redistribuirlo, y si lo
+> ofrece como servicio en red debe publicar sus cambios con la misma licencia. La versión
+> actual, reconstruida por fases con el estándar descrito abajo, se desarrolla en un
+> repositorio privado. El nombre y el logo de Aquality no están cubiertos por la licencia.
 
 > **In English:** Aquality is a hydraulic digital twin for water utilities in Colombia. It
 > imports any EPANET `.inp` model, keeps a human-approved, versioned model of each network,
@@ -33,7 +35,10 @@
 > full network, prepares field visits from the office, and audits new designs against the
 > literal text of Colombian water regulation (RAS, Res. 0330/2017 and 0799/2021), producing
 > a PDF verdict electronically signed by a licensed engineer, with a SHA-256 fingerprint and
-> a public verification QR. Python 3.14 · FastAPI · Celery · WNTR/EPANET 2.2 · PostgreSQL 18 +
+> a public verification QR. **AI on real data only:** matrix-profile anomaly detection
+> (STUMPY) on pressure sensors, neural demand forecasting (N-HiTS) on flow sensors, and
+> Monte Carlo uncertainty bands on every node; with no sensors, the AI says so instead of
+> inventing results. Free software under AGPL-3.0 (early v9 version). Python 3.14 · FastAPI · Celery · WNTR/EPANET 2.2 · PostgreSQL 18 +
 > PostGIS · Next.js 16 · MapLibre · S3/Azure object storage. Same code on-premises or in the
 > cloud (AWS or Azure).
 
@@ -49,6 +54,39 @@
 | **Cierres en segundos** | Encuentra las válvulas reales de aislamiento y simula el cierre sobre la red completa: unos 15 s en una red de 5.000 nodos, con la zona afectada dibujada en el mapa. |
 | **De la oficina al campo** | La oficina prepara la visita (puntos sugeridos por incertidumbre, presión esperada a la hora de la visita, hoja PDF con QR y enlace de solo lectura para el celular) y las lecturas vuelven a subir la confianza del modelo. |
 | **Listo para producción** | Docker Compose de producción, respaldos cifrados con age y restauración verificada, almacén de objetos con bloqueo de retención (SeaweedFS, AWS S3 o Azure Blob) y workers sin estado que escalan en varios servidores. |
+
+## Inteligencia artificial
+
+Aquality combina el modelo físico (EPANET) con IA y estadística, con una regla que no se
+negocia: **la IA solo trabaja sobre datos reales y nunca inventa resultados.** Una versión
+anterior entrenaba y "detectaba" sobre las salidas del propio simulador, es decir,
+predecía el modelo y no la red; eso se eliminó. Sin telemetría suficiente, cada módulo
+dice "Sin datos de sensores" y no genera alertas ni pronósticos.
+
+| Módulo | Técnica | Qué hace | Datos que exige |
+|---|---|---|---|
+| **Detección de anomalías** (`/stumpy`) | *Matrix profile* con [STUMPY](https://github.com/TDAmeritrade/stumpy) | Compara las últimas 24 h de presión de cada sensor con su propio patrón histórico (*discord discovery* con distancias z-normalizadas). Una ventana discordante se clasifica frente a la presión mínima de la norma, y una caída de más de 3 desviaciones estándar se rotula como posible rotura. | Al menos 72 h de lecturas de presión válidas en los últimos 7 días |
+| **Pronóstico de demanda** (`/nhits`) | Red neuronal **N-HiTS** (*Neural Hierarchical Interpolation for Time Series*) con NeuralForecast | Modelo global entrenado con las series horarias de caudal de todos los sensores: mira 48 h hacia atrás y pronostica las próximas 24 h. | Al menos 14 días de caudal por sensor |
+| **Incertidumbre del modelo** | Monte Carlo (30 corridas, coeficientes de rugosidad ±15 %) | Calcula una banda de incertidumbre de presión en cada nodo, que dice dónde el modelo es menos confiable y dónde conviene medir. | Solo el modelo hidráulico |
+| **Confianza N0–N3 y visitas sugeridas** | Reglas sobre la incertidumbre, las mediciones y las auditorías | Clasifica cada nodo de "solo topología" (N0) a "validado en campo" (N3) y sugiere qué nodos medir primero, por su banda de incertidumbre y por los puntos críticos. | Modelo, mediciones de campo y calibraciones |
+
+La lectura de sensores entra por la API de telemetría (y por SCADA cuando exista el
+conector), se valida y se agrega por hora antes de llegar a la IA. Los módulos de IA son un
+perfil opcional del despliegue (`--profile ml`) para que un servidor modesto pueda correr
+el resto de la plataforma sin ellos.
+
+### Hoja de ruta de IA
+
+- **Pronóstico de demanda liviano:** un modelo más pequeño que N-HiTS, que corra en
+  servidores sin GPU y se reentrene solo con cada red.
+- **Detección de fugas por residuo y caudal nocturno:** comparar lo medido con lo simulado
+  (el residuo) y el caudal mínimo nocturno de cada sector para señalar dónde es probable
+  una fuga, con su incertidumbre.
+- **Calibración de rugosidad por grupos:** ajustar la rugosidad por grupos de tuberías
+  (material y edad) con optimización sobre las mediciones de campo, siempre como
+  candidato que una persona aprueba.
+- **Conector SCADA real:** telemetría continua para que la detección y el pronóstico
+  trabajen en tiempo casi real.
 
 ## Capturas (versión actual)
 
@@ -177,9 +215,16 @@ tests/         pruebas de backend
 grafana/       tableros y fuentes de datos
 docs/assets/   logo, banner y capturas de la versión actual
 docker-compose*.yml, Dockerfile*, Caddyfile*   despliegue con Docker
-LICENSE        licencia propietaria: la publicación no otorga ningún derecho de uso
+LICENSE        GNU AGPL-3.0
 ```
 
 ## Licencia
 
-Software propietario. Todos los derechos reservados. Ver [`LICENSE`](LICENSE).
+El código de este repositorio es software libre: puede redistribuirlo y modificarlo bajo
+los términos de la **GNU Affero General Public License, versión 3** ([`LICENSE`](LICENSE)).
+Si lo ejecuta como servicio accesible por red, debe ofrecer a sus usuarios el código
+fuente de su versión. Se distribuye sin ninguna garantía.
+
+El nombre "Aquality" y su logo identifican el producto y no están cubiertos por esta
+licencia. La versión actual de la plataforma, en el repositorio privado, sigue siendo
+propietaria.

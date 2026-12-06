@@ -42,7 +42,7 @@ export const Footer: React.FC = () => {
       </div>
       
       <div className="max-w-7xl mx-auto px-6 mt-12 pt-8 border-t border-border-subtle text-xs flex flex-col md:flex-row justify-between items-center gap-4">
-        <p>&copy; {new Date().getFullYear()} The Blue Company. Todos los derechos reservados.</p>
+        <p>&copy; {new Date().getFullYear()} Aquality · Software libre bajo AGPL-3.0.</p>
         <div className="flex gap-4">
           <a href="#" className="hover:text-white transition-colors">Términos</a>
           <a href="#" className="hover:text-white transition-colors">Privacidad</a>
