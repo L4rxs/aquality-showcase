@@ -1,233 +1,246 @@
 <p align="center">
-  <img src="docs/assets/aquality-banner.png" alt="Aquality, gemelo digital hidráulico" width="100%">
+  <img src="docs/assets/aquality-banner.png" alt="Aquality, hydraulic digital twin" width="100%">
 </p>
 
 <p align="center">
-  Gemelo digital hidráulico para acueductos en Colombia.
+  Hydraulic digital twin for water utilities. Built for Colombia, adaptable to any country's design code.
 </p>
 
 <p align="center">
-  <img alt="Licencia" src="https://img.shields.io/badge/licencia-AGPL--3.0-1E6FC4">
+  <img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-1E6FC4">
   <img alt="EPANET" src="https://img.shields.io/badge/EPANET-2.2%20%C2%B7%20WNTR-0B7285">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.14-1E6FC4">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-111111">
   <img alt="PostGIS" src="https://img.shields.io/badge/PostgreSQL-18%20%2B%20PostGIS-336791">
-  <img alt="IA" src="https://img.shields.io/badge/IA-STUMPY%20%C2%B7%20N--HiTS-12A4EE">
+  <img alt="AI" src="https://img.shields.io/badge/AI-STUMPY%20%C2%B7%20N--HiTS-12A4EE">
 </p>
 
 <p align="center">
-  <a href="#1-mapa-de-la-red">Mapa</a> ·
-  <a href="#2-añadir-una-red">Añadir red</a> ·
-  <a href="#3-análisis-de-cierres">Cierres</a> ·
-  <a href="#4-auditoría-normativa">Auditoría</a> ·
-  <a href="#5-visitas-de-campo">Visitas</a> ·
-  <a href="#6-calibración">Calibración</a> ·
-  <a href="#7-inteligencia-artificial">IA</a> ·
-  <a href="#8-arquitectura">Arquitectura</a>
+  <a href="#1-network-map">Map</a> ·
+  <a href="#2-adding-a-network">Add a network</a> ·
+  <a href="#3-shutdown-analysis">Shutdowns</a> ·
+  <a href="#4-design-code-audit">Audit</a> ·
+  <a href="#5-field-visits">Field visits</a> ·
+  <a href="#6-calibration">Calibration</a> ·
+  <a href="#7-artificial-intelligence">AI</a> ·
+  <a href="#8-any-countrys-regulations">Any country</a> ·
+  <a href="#9-architecture">Architecture</a>
 </p>
 
 ---
 
-Muchos acueductos medianos en Colombia tienen un modelo EPANET que alguien hizo para un
-estudio y que nadie volvió a abrir. Mientras tanto, la operación decide con la
-experiencia de la gente qué válvula cerrar, dónde poner el manómetro o si un proyecto
-nuevo aguanta, y los diseños se revisan a mano contra la Resolución 0330.
+Many mid-sized water utilities have an EPANET model that someone built for a study years
+ago and nobody has opened since. Day-to-day operation runs on people's experience: which
+valve to close, where to put the pressure gauge, whether a new development can be
+connected. New designs are checked by hand against a regulation that runs to hundreds of
+articles.
 
-Aquality toma ese modelo tal como está y lo pone a trabajar. Lo simula cada hora, indica
-qué tanto se puede confiar en cada nodo, lo corrige con mediciones de campo y lo usa
-para analizar cierres, preparar visitas y auditar proyectos contra la norma.
+Aquality takes that model as it is and puts it to work. It runs the model every hour,
+shows how far each node can be trusted, corrects it with field measurements, and uses it
+to analyse shutdowns, plan field visits and audit new projects against the design code.
 
-*English summary.* Aquality is a hydraulic digital twin for Colombian water utilities.
-It imports any EPANET model, runs it hourly, rates how much each node can be trusted,
-updates it with field data, analyses valve shutdowns on the full network and audits new
-designs against the national design code, with a PDF report signed by a licensed
-engineer. Anomaly detection (STUMPY) and demand forecasting (N-HiTS) run only on real
-sensor data. This repository contains an early version (v9) released under AGPL-3.0.
+It was built around Colombia's water design code (RAS), but the rules are data, not code,
+so the same platform can be configured for the regulations of another country.
 
 ---
 
-## 1. Mapa de la red
+## 1. Network map
 
-<img src="docs/assets/capturas/01-mapa.png" alt="Mapa de la red con presión por nodo, alarmas y confianza del modelo" width="100%">
+<img src="docs/assets/capturas/01-mapa.png" alt="Network map with pressure per node, alarms and model confidence" width="100%">
 
-La red completa sobre cartografía real, servida como teselas vectoriales.
+The whole network on a real basemap, served as vector tiles.
 
-Cada nodo se colorea según su presión frente a los mínimos y máximos del RAS, y el panel
-lateral resume cuántos quedan por fuera y cuáles son los peores. La barra inferior
-recorre las 24 horas de la simulación.
+Each node is coloured by its pressure against the minimum and maximum allowed by the
+design code, and the side panel shows how many fall outside and which are the worst. The
+bottom bar steps through the 24 hours of the simulation.
 
-El panel de confianza clasifica los nodos en cuatro niveles: N0 (solo topología), N1
-(simulado), N2 (calibrado con facturación) y N3 (contrastado con una medición). Así queda
-claro cuándo un número sale del modelo y cuándo de un manómetro.
+The confidence panel puts every node in one of four levels: N0 (topology only), N1
+(simulated), N2 (calibrated with billing data) and N3 (checked against a field
+measurement). It is always clear whether a number comes from the model or from a gauge.
 
-## 2. Añadir una red
+## 2. Adding a network
 
-<img src="docs/assets/capturas/02-anadir-red.png" alt="Informe previo al añadir una red EPANET" width="100%">
+<img src="docs/assets/capturas/02-anadir-red.png" alt="Pre-import report for an EPANET network" width="100%">
 
-Se carga el `.inp` como lo entregó el consultor. Antes de aceptarlo, la plataforma
-genera un informe con la codificación del archivo, el sistema de coordenadas (incluidos
-los orígenes MAGNA-SIRGAS), los sectores, los problemas de topología que encuentre y una
-simulación de prueba.
+Upload the `.inp` file exactly as the consultant delivered it. Before accepting it, the
+platform produces a report with the file encoding, the coordinate reference system, the
+sectors, any topology problems it finds, and a trial simulation.
 
-El importador se probó con 28 redes públicas, la mayor de 12.523 nudos. Una red de unos
-5.000 nodos queda cargada y simulada en poco más de un minuto.
+The importer has been tested against 28 public networks, the largest with 12,523 nodes.
+A network of about 5,000 nodes is imported and simulated in just over a minute.
 
-## 3. Análisis de cierres
+## 3. Shutdown analysis
 
-<img src="docs/assets/capturas/03-cierre.png" alt="Análisis de cierre de una tubería con las válvulas reales y la zona afectada" width="100%">
+<img src="docs/assets/capturas/03-cierre.png" alt="Shutdown analysis of a pipe with the real isolation valves and the affected area" width="100%">
 
-Se elige la tubería que hay que intervenir. La plataforma busca en la topología las
-válvulas que la aíslan, simula la red con y sin el cierre y marca la zona afectada: nodos
-sin servicio, nodos que bajan del mínimo y nodos que ya estaban por debajo y empeoran.
-En una red de 5.000 nodos el análisis tarda alrededor de 15 segundos.
+Pick the pipe that needs work. The platform finds the valves that isolate it in the real
+topology, simulates the network with and without the shutdown, and marks the affected
+area: nodes left without supply, nodes that drop below the minimum pressure, and nodes
+that were already below it and get worse. On a 5,000-node network this takes about 15
+seconds.
 
-El resultado se imprime como borrador de orden de trabajo.
+The result can be printed as a draft work order.
 
-## 4. Auditoría normativa
+## 4. Design code audit
 
-<img src="docs/assets/capturas/04-auditoria.png" alt="Auditoría normativa de un proyecto acoplado a la red existente" width="100%">
+<img src="docs/assets/capturas/04-auditoria.png" alt="Design code audit of a project connected to the existing network" width="100%">
 
-El diseño de un proyecto nuevo se acopla a la red existente en los puntos de empalme y se
-simula en seis escenarios: estático, hora de máximo consumo, incendio, lavado, periodo
-extendido de 72 horas y las condiciones que declara el diseñador.
+A new development's network design is connected to the existing network at its tie-in
+points and simulated in six scenarios: static, peak hour, fire flow, flushing, a 72-hour
+extended period and the conditions declared by the designer.
 
-Las reglas se tomaron del texto de la Resolución 0330 de 2017 y de la 0799 de 2021, y
-cada hallazgo cita su artículo. Solo las reglas de la norma pueden rechazar un diseño; los
-criterios técnicos u operativos quedan como advertencias.
+Every finding cites the article of the regulation it comes from. Only rules taken from
+the regulation itself can reject a design; technical or operational criteria produce
+warnings.
 
-El dictamen sale en PDF y lo firma un ingeniero con matrícula profesional validada en la
-plataforma, conforme a la Ley 527 de 1999. Lleva huella SHA-256 y un código QR para que
-cualquiera verifique que el documento no cambió. Un dictamen firmado no se edita: se anula
-y se reemplaza, y ambos movimientos quedan en la bitácora.
+The verdict is issued as a PDF signed by an engineer whose professional licence has been
+validated on the platform. It carries a SHA-256 fingerprint and a QR code so anyone can
+check the document has not been altered. A signed verdict cannot be edited: it can only
+be voided and replaced, and both actions are logged.
 
-## 5. Visitas de campo
+## 5. Field visits
 
-<img src="docs/assets/capturas/07-visitas.png" alt="Plan de visita de campo con los puntos a medir" width="100%">
+<img src="docs/assets/capturas/07-visitas.png" alt="Field visit plan with the points to measure" width="100%">
 
-La oficina arma la visita antes de que salga la cuadrilla. La plataforma sugiere dónde
-medir, dando prioridad a los nodos con más incertidumbre y a los puntos críticos de las
-auditorías, y para cada uno indica la presión esperada a la hora prevista.
+The office plans the visit before the crew leaves. The platform suggests where to
+measure, giving priority to the nodes with the most uncertainty and to critical points
+from audits, and gives the expected pressure at each point for the planned time.
 
-El plan se imprime con mapa y QR, o se comparte como enlace de solo lectura para el
-celular. Cuando las lecturas se registran, esos nodos pasan a N3.
+The plan is printed with a map and a QR code, or shared as a read-only link for the
+crew's phones. Once the readings are entered, those nodes move to N3.
 
-## 6. Calibración
+## 6. Calibration
 
-<img src="docs/assets/capturas/08-calibracion.png" alt="Calibración del modelo con versiones" width="100%">
+<img src="docs/assets/capturas/08-calibracion.png" alt="Model calibration with versions" width="100%">
 
-Con la facturación y las mediciones de campo se genera un modelo candidato y se compara
-con el vigente. El candidato solo reemplaza al modelo activo cuando alguien lo aprueba.
-Cada versión guarda su huella, su origen, quién la aprobó y sus métricas, de modo que
-siempre se sabe con qué modelo se tomó cada decisión.
+Billing data and field measurements produce a candidate model, which is compared with the
+active one. The candidate only replaces the active model when someone approves it. Every
+version keeps its fingerprint, its origin, who approved it and its metrics, so you always
+know which model a decision was based on.
 
-## 7. Inteligencia artificial
+## 7. Artificial intelligence
 
-Los módulos de IA trabajan sobre telemetría de sensores, no sobre resultados del
-simulador. Si una red no tiene sensores, o no tiene suficientes datos, la pantalla lo
-dice y no genera alertas ni pronósticos.
+The AI modules work on sensor telemetry, never on the simulator's own output. If a
+network has no sensors, or not enough data, the screen says so and produces no alerts or
+forecasts.
 
 ```mermaid
 flowchart LR
-    s["Sensores de<br/>presión y caudal"] --> v["Validación y<br/>promedios horarios"]
+    s["Pressure and<br/>flow sensors"] --> v["Validation and<br/>hourly averages"]
     v --> a["STUMPY"]
     v --> n["N-HiTS"]
-    m["Modelo EPANET"] --> mc["Monte Carlo"]
-    a --> r1["Anomalías"]
-    n --> r2["Demanda de<br/>las próximas 24 h"]
-    mc --> r3["Banda de incertidumbre<br/>por nodo"]
-    r3 --> c["Confianza N0–N3<br/>y puntos a medir"]
+    m["EPANET model"] --> mc["Monte Carlo"]
+    a --> r1["Anomalies"]
+    n --> r2["Demand for the<br/>next 24 h"]
+    mc --> r3["Uncertainty band<br/>per node"]
+    r3 --> c["N0–N3 confidence<br/>and points to measure"]
 ```
 
-**Detección de anomalías.** Usa el *matrix profile* de
-[STUMPY](https://github.com/TDAmeritrade/stumpy) para comparar las últimas 24 horas de
-cada sensor de presión con su propio historial. Si la ventana reciente no se parece a
-nada de lo que ese sensor ha registrado, se evalúa contra la presión mínima de la norma;
-una caída mayor a tres desviaciones estándar se reporta como posible rotura. Requiere al
-menos 72 horas de lecturas en la última semana.
+**Anomaly detection.** Uses the matrix profile from
+[STUMPY](https://github.com/TDAmeritrade/stumpy) to compare the last 24 hours of each
+pressure sensor with its own history. If the recent window looks like nothing that
+sensor has recorded before, it is checked against the minimum pressure in the design
+code; a drop of more than three standard deviations is reported as a possible burst. It
+needs at least 72 hours of readings in the last week.
 
-**Pronóstico de demanda.** Un modelo N-HiTS (NeuralForecast) entrenado con las series
-de caudal de todos los sensores de la red. Con las últimas 48 horas estima las 24
-siguientes. Requiere 14 días de datos por sensor.
+**Demand forecasting.** An N-HiTS model (NeuralForecast) trained on the flow series of
+every sensor in the network. From the last 48 hours it forecasts the next 24. It needs 14
+days of data per sensor.
 
-**Incertidumbre del modelo.** Treinta simulaciones variando la rugosidad un 15 % arriba
-y abajo dan un rango de presión probable en cada nodo. Ese rango es el que alimenta la
-confianza N0–N3 y la selección de puntos para las visitas.
+**Model uncertainty.** Thirty simulations with pipe roughness varied 15 % up and down give
+a likely pressure range at every node. That range drives the N0–N3 confidence levels and
+the choice of points for field visits.
 
-**En desarrollo:**
+**In progress:**
 
-- detección de fugas comparando lo medido con lo simulado y con el caudal mínimo nocturno
-  de cada sector;
-- calibración automática de rugosidad por grupos de tuberías, que entrega un candidato
-  para aprobación;
-- un pronóstico más liviano que funcione sin GPU;
-- conexión con SCADA para recibir telemetría continua.
+- leak detection by comparing measured against simulated values and against each
+  sector's minimum night flow;
+- automatic roughness calibration by pipe group, delivered as a candidate for approval;
+- a lighter forecasting model that runs without a GPU;
+- a SCADA connector for continuous telemetry.
 
-## 8. Arquitectura
+## 8. Any country's regulations
+
+The design code is not hard-wired. Each rule lives in the database with its value, its source
+article and its type, and can be edited from the interface. The rule set is
+versioned: changing it creates a new version that has to be endorsed again by a licensed
+engineer.
+
+That is what makes the platform portable. Adapting Aquality to another country means
+loading that country's rules, not rewriting the engine:
+
+- **Rule values and conditions.** Minimum and maximum pressures, minimum diameters, fire
+  flow and simultaneous hydrants, flushing velocity, per-capita demand, peak factors and
+  allowed losses, each with tolerances and conditions by population, zone type or
+  altitude where the regulation requires them.
+- **Rule types.** Each rule is marked as regulatory (can reject a design), technical
+  criterion or operational criterion (warnings only), so local engineering practice can
+  sit next to the law without being confused with it.
+- **Scenarios.** The six audit scenarios are standard practice in most design codes; their
+  parameters come from the rules.
+- **Signature.** The professional licence check and the electronic signature flow are
+  generic; the legal references on the verdict are adjusted to the local law.
+
+The interface and reports are currently in Spanish, and the shipped rule set is
+Colombia's (Resolution 0330 of 2017 and Resolution 0799 of 2021, plus the electronic
+signature and engineering practice laws). Interface translation is part of the work
+needed for a new country.
+
+## 9. Architecture
 
 ```mermaid
 flowchart LR
-    nav["Navegador"] --> caddy["Caddy"]
+    nav["Browser"] --> caddy["Caddy"]
     caddy --> front["Next.js<br/>MapLibre"]
     caddy --> api["FastAPI"]
-    caddy --> martin["Martin<br/>teselas"]
+    caddy --> martin["Martin<br/>tiles"]
     api --> pg[("PostgreSQL<br/>PostGIS")]
     api --> q[("Valkey")]
-    api --> obj[("Almacén de objetos<br/>S3 / Azure Blob")]
-    q --> w["Workers Celery"]
+    api --> obj[("Object storage<br/>S3 / Azure Blob")]
+    q --> w["Celery workers"]
     w --> pg
     w --> obj
     martin --> pg
 ```
 
-| Componente | Tecnología |
+| Component | Technology |
 |---|---|
-| Motor hidráulico | EPANET 2.2 a través de WNTR |
-| API y procesos | Python 3.14, FastAPI, Celery, ReportLab |
-| IA | STUMPY, NeuralForecast |
-| Base de datos | PostgreSQL 18 con PostGIS, migraciones con Alembic |
-| Mapa | Martin y MapLibre GL |
-| Interfaz | Next.js 16, React 19 |
-| Despliegue | Docker Compose, en servidor propio, AWS o Azure |
+| Hydraulic engine | EPANET 2.2 via WNTR |
+| API and background jobs | Python 3.14, FastAPI, Celery, ReportLab |
+| AI | STUMPY, NeuralForecast |
+| Database | PostgreSQL 18 with PostGIS, Alembic migrations |
+| Map | Martin and MapLibre GL |
+| Interface | Next.js 16, React 19 |
+| Deployment | Docker Compose, on-premises, AWS or Azure |
 
-La versión actual tiene 1.015 pruebas de backend, pruebas de interfaz con Vitest y
-pruebas de extremo a extremo con Playwright. La integración continua corre siete
-trabajos, entre ellos uno que levanta el sistema completo, hace un respaldo y lo
-restaura.
+The current version has 1,015 backend tests, interface tests with Vitest and end-to-end
+tests with Playwright. Continuous integration runs seven jobs, including one that brings
+up the full system, takes a backup and restores it.
 
-## Normativa
+## About this repository
 
-- Resolución 0330 de 2017 y Resolución 0799 de 2021 del Ministerio de Vivienda (RAS):
-  presiones, diámetros mínimos, dotación, pérdidas, factores K1 y K2, incendio, hidrantes
-  y velocidad de lavado.
-- Ley 527 de 1999 y Decreto 2364 de 2012 sobre firma electrónica, y Ley 842 de 2003
-  sobre el ejercicio de la ingeniería.
-- Indicadores de agua no contabilizada y calidad del agua para reportes a la SSPD.
-
-## Sobre este repositorio
-
-Aquí está el código de la versión 9 de Aquality, que todavía usa el nombre interno con
-el que empezó el proyecto. La plataforma actual se reconstruyó a partir de ella y se
-desarrolla en un repositorio privado; las capturas de este README son de la versión
-actual.
+This repository holds version 9 of Aquality, which still uses the project's original
+internal name. The current platform was rebuilt from it and is developed in a private
+repository; the screenshots in this README are from the current version.
 
 ```
-src/          API, tareas en segundo plano, IA, importador y simulador
-frontend/     aplicación web y página de presentación
-sql/          esquema de base de datos de la v9
-scripts/      instalación, respaldos y utilidades
-tests/        pruebas de backend
-grafana/      tableros
-docs/assets/  logo, banner y capturas
+src/          API, background jobs, AI, importer and simulator
+frontend/     web application and landing page
+sql/          v9 database schema
+scripts/      installation, backups and utilities
+tests/        backend tests
+grafana/      dashboards
+docs/assets/  logo, banner and screenshots
 ```
 
-Para correr la v9, copie `.env.example` como `.env`, defina las contraseñas y ejecute
-`docker compose up -d`. Es una versión temprana, útil para estudiar el enfoque, no para
-producción.
+To run v9, copy `.env.example` to `.env`, set the passwords and run
+`docker compose up -d`. It is an early version, useful for studying the approach, not for
+production. Code comments and the interface are in Spanish.
 
-## Licencia
+## License
 
-GNU Affero General Public License v3.0. Puede usar, modificar y redistribuir este código;
-si lo ofrece como servicio en red, debe publicar su versión bajo la misma licencia. Texto
-completo en [`LICENSE`](LICENSE).
+GNU Affero General Public License v3.0. You may use, modify and redistribute this code;
+if you offer it as a network service, you must publish your version under the same
+license. Full text in [`LICENSE`](LICENSE).
 
-El nombre Aquality y su logo no forman parte de la licencia.
+The Aquality name and logo are not covered by the license.
