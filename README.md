@@ -1,282 +1,233 @@
 <p align="center">
-  <img src="docs/assets/aquality-banner.png" alt="Aquality — Gemelo digital hidráulico" width="100%">
+  <img src="docs/assets/aquality-banner.png" alt="Aquality, gemelo digital hidráulico" width="100%">
 </p>
 
-<h3 align="center">El gemelo digital hidráulico para acueductos en Colombia</h3>
-
 <p align="center">
-  Importa cualquier red EPANET, la mantiene confiable y la convierte en decisiones:<br>
-  cierres, visitas de campo, calibración, auditoría normativa con firma profesional e IA sobre datos reales.
+  Gemelo digital hidráulico para acueductos en Colombia.
 </p>
 
 <p align="center">
   <img alt="Licencia" src="https://img.shields.io/badge/licencia-AGPL--3.0-1E6FC4">
-  <img alt="IA" src="https://img.shields.io/badge/IA-STUMPY%20%C2%B7%20N--HiTS%20%C2%B7%20Monte%20Carlo-12A4EE">
   <img alt="EPANET" src="https://img.shields.io/badge/EPANET-2.2%20%C2%B7%20WNTR-0B7285">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.14-1E6FC4">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-111111">
   <img alt="PostGIS" src="https://img.shields.io/badge/PostgreSQL-18%20%2B%20PostGIS-336791">
-  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-1.015%20%2B%20E2E-2ea44f">
+  <img alt="IA" src="https://img.shields.io/badge/IA-STUMPY%20%C2%B7%20N--HiTS-12A4EE">
 </p>
 
 <p align="center">
-  <a href="#-el-gemelo-digital-en-el-mapa">Mapa</a> ·
-  <a href="#-cualquier-red-en-minutos">Añadir red</a> ·
-  <a href="#-cierres-sobre-la-red-completa">Cierres</a> ·
-  <a href="#-auditoría-normativa-con-firma-profesional">Auditoría</a> ·
-  <a href="#-de-la-oficina-al-campo">Campo</a> ·
-  <a href="#-calibración-con-aprobación-humana">Calibración</a> ·
-  <a href="#-inteligencia-artificial">IA</a> ·
-  <a href="#-arquitectura">Arquitectura</a>
+  <a href="#1-mapa-de-la-red">Mapa</a> ·
+  <a href="#2-añadir-una-red">Añadir red</a> ·
+  <a href="#3-análisis-de-cierres">Cierres</a> ·
+  <a href="#4-auditoría-normativa">Auditoría</a> ·
+  <a href="#5-visitas-de-campo">Visitas</a> ·
+  <a href="#6-calibración">Calibración</a> ·
+  <a href="#7-inteligencia-artificial">IA</a> ·
+  <a href="#8-arquitectura">Arquitectura</a>
 </p>
 
 ---
 
-## Por qué existe
+Muchos acueductos medianos en Colombia tienen un modelo EPANET que alguien hizo para un
+estudio y que nadie volvió a abrir. Mientras tanto, la operación decide con la
+experiencia de la gente qué válvula cerrar, dónde poner el manómetro o si un proyecto
+nuevo aguanta, y los diseños se revisan a mano contra la Resolución 0330.
 
-En Colombia, muchos acueductos medianos operan con un modelo hidráulico desactualizado, o
-sin ninguno. Las decisiones del día a día (qué válvula cerrar, dónde medir, si un proyecto
-nuevo cumple la norma) se toman a ojo, y los diseños se revisan a mano contra una
-resolución de cientos de artículos.
+Aquality toma ese modelo tal como está y lo pone a trabajar. Lo simula cada hora, indica
+qué tanto se puede confiar en cada nodo, lo corrige con mediciones de campo y lo usa
+para analizar cierres, preparar visitas y auditar proyectos contra la norma.
 
-**Aquality convierte el modelo EPANET que ya existe en un gemelo digital vivo**: lo
-importa tal como está, lo simula cada hora, muestra cuánto se puede confiar en cada
-nodo, lo mejora con mediciones de campo y lo usa para responder preguntas concretas de
-operación y de diseño, citando la norma.
-
-> **In English —** Aquality is a hydraulic digital twin for water utilities in Colombia.
-> It imports any EPANET model, simulates it hourly, shows how trustworthy each node is,
-> improves it with field measurements, analyses valve shutdowns on the full network, and
-> audits new designs against the literal text of Colombian regulation, producing a PDF
-> verdict signed by a licensed engineer. AI runs on real sensor data only: matrix-profile
-> anomaly detection (STUMPY), neural demand forecasting (N-HiTS) and Monte Carlo
-> uncertainty. This repository publishes an early version (v9) as free software under
-> AGPL-3.0; the current platform is developed in a private repository.
+*English summary.* Aquality is a hydraulic digital twin for Colombian water utilities.
+It imports any EPANET model, runs it hourly, rates how much each node can be trusted,
+updates it with field data, analyses valve shutdowns on the full network and audits new
+designs against the national design code, with a PDF report signed by a licensed
+engineer. Anomaly detection (STUMPY) and demand forecasting (N-HiTS) run only on real
+sensor data. This repository contains an early version (v9) released under AGPL-3.0.
 
 ---
 
-## 🗺️ El gemelo digital en el mapa
+## 1. Mapa de la red
 
 <img src="docs/assets/capturas/01-mapa.png" alt="Mapa de la red con presión por nodo, alarmas y confianza del modelo" width="100%">
 
-Toda la red sobre un mapa real, servida como teselas vectoriales para que redes de miles
-de nodos carguen en segundos.
+La red completa sobre cartografía real, servida como teselas vectoriales.
 
-- **Presión de cada nodo frente a la norma**: en rojo los que quedan bajo el mínimo del
-  RAS, con el resumen de alarmas y los peores puntos.
-- **Línea de tiempo** de la simulación de 24 h para ver cómo cambia la red hora a hora.
-- **Confianza del modelo N0–N3** por nodo, del modelo sin verificar al dato validado en
-  campo, con su banda de incertidumbre Monte Carlo. La plataforma nunca presenta un
-  resultado del modelo como si fuera una medición.
+Cada nodo se colorea según su presión frente a los mínimos y máximos del RAS, y el panel
+lateral resume cuántos quedan por fuera y cuáles son los peores. La barra inferior
+recorre las 24 horas de la simulación.
 
----
+El panel de confianza clasifica los nodos en cuatro niveles: N0 (solo topología), N1
+(simulado), N2 (calibrado con facturación) y N3 (contrastado con una medición). Así queda
+claro cuándo un número sale del modelo y cuándo de un manómetro.
 
-## 📥 Cualquier red, en minutos
+## 2. Añadir una red
 
 <img src="docs/assets/capturas/02-anadir-red.png" alt="Informe previo al añadir una red EPANET" width="100%">
 
-Se sube el archivo `.inp` tal como lo entregó el consultor y, **antes de confirmar**,
-Aquality muestra un informe previo:
+Se carga el `.inp` como lo entregó el consultor. Antes de aceptarlo, la plataforma
+genera un informe con la codificación del archivo, el sistema de coordenadas (incluidos
+los orígenes MAGNA-SIRGAS), los sectores, los problemas de topología que encuentre y una
+simulación de prueba.
 
-- sistema de coordenadas detectado (orígenes MAGNA-SIRGAS, coordenadas locales o sin
-  coordenadas), codificación del archivo y sectores;
-- problemas de topología, como nodos aislados o elementos desconectados;
-- una **simulación de prueba** para saber si la red corre antes de aceptarla.
+El importador se probó con 28 redes públicas, la mayor de 12.523 nudos. Una red de unos
+5.000 nodos queda cargada y simulada en poco más de un minuto.
 
-Probado con un corpus de **28 redes públicas de hasta 12.523 nudos**. Una red de unos
-5.000 nodos queda importada y simulada en unos 75 segundos.
-
----
-
-## 🔧 Cierres sobre la red completa
+## 3. Análisis de cierres
 
 <img src="docs/assets/capturas/03-cierre.png" alt="Análisis de cierre de una tubería con las válvulas reales y la zona afectada" width="100%">
 
-¿Qué pasa si hay que cerrar esta tubería mañana a las 8? Aquality:
+Se elige la tubería que hay que intervenir. La plataforma busca en la topología las
+válvulas que la aíslan, simula la red con y sin el cierre y marca la zona afectada: nodos
+sin servicio, nodos que bajan del mínimo y nodos que ya estaban por debajo y empeoran.
+En una red de 5.000 nodos el análisis tarda alrededor de 15 segundos.
 
-1. busca en la topología real **qué válvulas hay que cerrar** para aislarla;
-2. simula la red **con y sin el cierre**, nodo por nodo (en una red de 5.000 nodos, unos
-   15 segundos);
-3. dibuja la **zona afectada** y lista los nodos sin servicio, los que quedan bajo el
-   mínimo y los que ya estaban mal y empeoran;
-4. imprime el **borrador de la orden de trabajo** para la cuadrilla.
+El resultado se imprime como borrador de orden de trabajo.
 
----
-
-## 📐 Auditoría normativa con firma profesional
+## 4. Auditoría normativa
 
 <img src="docs/assets/capturas/04-auditoria.png" alt="Auditoría normativa de un proyecto acoplado a la red existente" width="100%">
 
-Un urbanizador entrega el diseño de la red de su proyecto. Aquality lo **acopla a la red
-existente**, lo simula en seis escenarios (estático, máximo consumo, incendio con
-hidrantes simultáneos, lavado, 72 horas y el diseño declarado) y revisa cada regla contra
-el **texto literal** de la Resolución 0330 de 2017 y la 0799 de 2021.
+El diseño de un proyecto nuevo se acopla a la red existente en los puntos de empalme y se
+simula en seis escenarios: estático, hora de máximo consumo, incendio, lavado, periodo
+extendido de 72 horas y las condiciones que declara el diseñador.
 
-- Cada hallazgo cita su **artículo** y se dibuja en el mapa.
-- Solo las reglas **normativas** pueden rechazar un diseño; los criterios técnicos y
-  operativos generan advertencias.
-- El dictamen en PDF lo **firma un ingeniero** con matrícula profesional validada
-  (Ley 527 de 1999), con huella SHA-256, código QR de **verificación pública** e
-  inmutabilidad: un dictamen firmado solo se anula y reemplaza, con bitácora.
+Las reglas se tomaron del texto de la Resolución 0330 de 2017 y de la 0799 de 2021, y
+cada hallazgo cita su artículo. Solo las reglas de la norma pueden rechazar un diseño; los
+criterios técnicos u operativos quedan como advertencias.
 
----
+El dictamen sale en PDF y lo firma un ingeniero con matrícula profesional validada en la
+plataforma, conforme a la Ley 527 de 1999. Lleva huella SHA-256 y un código QR para que
+cualquiera verifique que el documento no cambió. Un dictamen firmado no se edita: se anula
+y se reemplaza, y ambos movimientos quedan en la bitácora.
 
-## 🧭 De la oficina al campo
+## 5. Visitas de campo
 
 <img src="docs/assets/capturas/07-visitas.png" alt="Plan de visita de campo con los puntos a medir" width="100%">
 
-La cuadrilla no tiene que adivinar qué medir. La oficina prepara la visita:
+La oficina arma la visita antes de que salga la cuadrilla. La plataforma sugiere dónde
+medir, dando prioridad a los nodos con más incertidumbre y a los puntos críticos de las
+auditorías, y para cada uno indica la presión esperada a la hora prevista.
 
-- la plataforma **sugiere los puntos** donde el modelo es menos confiable o donde hay
-  problemas, y explica por qué medir cada uno;
-- para cada punto da la **presión esperada a la hora de la visita**, con su banda;
-- sale una **hoja PDF con QR** y un **enlace de solo lectura** para el celular, sin
-  instalar nada.
+El plan se imprime con mapa y QR, o se comparte como enlace de solo lectura para el
+celular. Cuando las lecturas se registran, esos nodos pasan a N3.
 
-Las lecturas que vuelven del campo **suben la confianza** de esos nodos a N3.
-
----
-
-## 🎯 Calibración con aprobación humana
+## 6. Calibración
 
 <img src="docs/assets/capturas/08-calibracion.png" alt="Calibración del modelo con versiones" width="100%">
 
-Con datos de facturación y mediciones, Aquality propone un **modelo candidato** y lo
-compara con el vigente. **El modelo solo cambia cuando una persona lo aprueba**: cada
-versión queda registrada con su huella, su origen, su aprobador y sus métricas, y la
-promoción es atómica.
+Con la facturación y las mediciones de campo se genera un modelo candidato y se compara
+con el vigente. El candidato solo reemplaza al modelo activo cuando alguien lo aprueba.
+Cada versión guarda su huella, su origen, quién la aprobó y sus métricas, de modo que
+siempre se sabe con qué modelo se tomó cada decisión.
 
----
+## 7. Inteligencia artificial
 
-## 🤖 Inteligencia artificial
-
-Aquality combina el modelo físico (EPANET) con IA y estadística, con una regla que no se
-negocia: **la IA solo trabaja sobre datos reales y nunca inventa resultados.** Sin
-telemetría suficiente, cada módulo dice "Sin datos de sensores" en lugar de mostrar una
-alerta o un pronóstico falsos.
+Los módulos de IA trabajan sobre telemetría de sensores, no sobre resultados del
+simulador. Si una red no tiene sensores, o no tiene suficientes datos, la pantalla lo
+dice y no genera alertas ni pronósticos.
 
 ```mermaid
 flowchart LR
-    s["Sensores<br/>presión y caudal"] --> v["Validación y<br/>agregación horaria"]
-    v --> a["STUMPY<br/>matrix profile"]
-    v --> n["N-HiTS<br/>red neuronal"]
-    m["Modelo EPANET"] --> mc["Monte Carlo<br/>30 corridas"]
-    a --> r1["Anomalías y<br/>posibles roturas"]
-    n --> r2["Demanda de las<br/>próximas 24 h"]
+    s["Sensores de<br/>presión y caudal"] --> v["Validación y<br/>promedios horarios"]
+    v --> a["STUMPY"]
+    v --> n["N-HiTS"]
+    m["Modelo EPANET"] --> mc["Monte Carlo"]
+    a --> r1["Anomalías"]
+    n --> r2["Demanda de<br/>las próximas 24 h"]
     mc --> r3["Banda de incertidumbre<br/>por nodo"]
-    r3 --> c["Confianza N0–N3 y<br/>puntos sugeridos para medir"]
+    r3 --> c["Confianza N0–N3<br/>y puntos a medir"]
 ```
 
-### Detección de anomalías — STUMPY
+**Detección de anomalías.** Usa el *matrix profile* de
+[STUMPY](https://github.com/TDAmeritrade/stumpy) para comparar las últimas 24 horas de
+cada sensor de presión con su propio historial. Si la ventana reciente no se parece a
+nada de lo que ese sensor ha registrado, se evalúa contra la presión mínima de la norma;
+una caída mayor a tres desviaciones estándar se reporta como posible rotura. Requiere al
+menos 72 horas de lecturas en la última semana.
 
-Usa el *matrix profile* de [STUMPY](https://github.com/TDAmeritrade/stumpy) para comparar
-las últimas 24 horas de presión de cada sensor con su propio patrón histórico. Una ventana
-"discordante" (muy distinta de todo lo que ese sensor ha hecho antes) se clasifica frente
-a la presión mínima de la norma, y una caída de más de tres desviaciones estándar se
-señala como **posible rotura**. Necesita al menos 72 horas de lecturas en la última
-semana.
+**Pronóstico de demanda.** Un modelo N-HiTS (NeuralForecast) entrenado con las series
+de caudal de todos los sensores de la red. Con las últimas 48 horas estima las 24
+siguientes. Requiere 14 días de datos por sensor.
 
-### Pronóstico de demanda — N-HiTS
+**Incertidumbre del modelo.** Treinta simulaciones variando la rugosidad un 15 % arriba
+y abajo dan un rango de presión probable en cada nodo. Ese rango es el que alimenta la
+confianza N0–N3 y la selección de puntos para las visitas.
 
-Una red neuronal **N-HiTS** (*Neural Hierarchical Interpolation for Time Series*,
-NeuralForecast) entrenada como modelo global con las series de caudal de todos los
-sensores: mira 48 horas hacia atrás y pronostica las **próximas 24 horas**. Necesita al
-menos 14 días de datos por sensor.
+**En desarrollo:**
 
-### Incertidumbre del modelo — Monte Carlo
+- detección de fugas comparando lo medido con lo simulado y con el caudal mínimo nocturno
+  de cada sector;
+- calibración automática de rugosidad por grupos de tuberías, que entrega un candidato
+  para aprobación;
+- un pronóstico más liviano que funcione sin GPU;
+- conexión con SCADA para recibir telemetría continua.
 
-Treinta simulaciones con los coeficientes de rugosidad variados ±15 % dan, para cada
-nodo, una **banda de presión probable**. Esa banda alimenta la confianza N0–N3 y decide
-qué puntos conviene medir primero.
-
-### Lo que viene
-
-- **Detección de fugas** por residuo (medido contra simulado) y caudal mínimo nocturno de
-  cada sector.
-- **Calibración automática de rugosidad** por grupos de tuberías, siempre como candidato
-  que una persona aprueba.
-- **Pronóstico liviano** que corra en servidores sin GPU.
-- **Conector SCADA** para telemetría continua y detección casi en tiempo real.
-
----
-
-## 🏗️ Arquitectura
+## 8. Arquitectura
 
 ```mermaid
 flowchart LR
-    nav["Navegador"] --> caddy["Caddy<br/>TLS"]
-    caddy --> front["Next.js 16<br/>MapLibre"]
+    nav["Navegador"] --> caddy["Caddy"]
+    caddy --> front["Next.js<br/>MapLibre"]
     caddy --> api["FastAPI"]
-    caddy --> martin["Martin<br/>teselas vectoriales"]
-    api --> pg[("PostgreSQL 18<br/>+ PostGIS")]
+    caddy --> martin["Martin<br/>teselas"]
+    api --> pg[("PostgreSQL<br/>PostGIS")]
     api --> q[("Valkey")]
-    api --> obj[("Almacén de objetos<br/>S3 · Azure Blob")]
-    q --> w["Workers Celery<br/>simulación · cierres ·<br/>auditoría · IA"]
+    api --> obj[("Almacén de objetos<br/>S3 / Azure Blob")]
+    q --> w["Workers Celery"]
     w --> pg
     w --> obj
     martin --> pg
 ```
 
-| Capa | Tecnología |
+| Componente | Tecnología |
 |---|---|
-| Motor hidráulico | EPANET 2.2 vía WNTR |
-| Backend | Python 3.14, FastAPI, Celery con colas separadas, ReportLab |
-| IA | STUMPY, NeuralForecast (N-HiTS), Monte Carlo |
-| Datos | PostgreSQL 18 + PostGIS, Alembic, particionado mensual de series de tiempo |
-| Mapa | Martin (teselas MVT) y MapLibre GL |
-| Frontend | Next.js 16, React 19, TanStack Query, Zustand |
-| Despliegue | Docker Compose, el mismo código en servidor propio, AWS o Azure |
+| Motor hidráulico | EPANET 2.2 a través de WNTR |
+| API y procesos | Python 3.14, FastAPI, Celery, ReportLab |
+| IA | STUMPY, NeuralForecast |
+| Base de datos | PostgreSQL 18 con PostGIS, migraciones con Alembic |
+| Mapa | Martin y MapLibre GL |
+| Interfaz | Next.js 16, React 19 |
+| Despliegue | Docker Compose, en servidor propio, AWS o Azure |
 
-### Calidad de la versión actual
+La versión actual tiene 1.015 pruebas de backend, pruebas de interfaz con Vitest y
+pruebas de extremo a extremo con Playwright. La integración continua corre siete
+trabajos, entre ellos uno que levanta el sistema completo, hace un respaldo y lo
+restaura.
 
-- **1.015 pruebas de backend**, Vitest y **pruebas E2E con Playwright** sobre el build de
-  producción.
-- **CI con 7 trabajos**, incluido uno que levanta el sistema completo, hace un respaldo y
-  lo restaura.
-- Probado con datos reales en un equipo de **8 GB de RAM**.
+## Normativa
 
----
+- Resolución 0330 de 2017 y Resolución 0799 de 2021 del Ministerio de Vivienda (RAS):
+  presiones, diámetros mínimos, dotación, pérdidas, factores K1 y K2, incendio, hidrantes
+  y velocidad de lavado.
+- Ley 527 de 1999 y Decreto 2364 de 2012 sobre firma electrónica, y Ley 842 de 2003
+  sobre el ejercicio de la ingeniería.
+- Indicadores de agua no contabilizada y calidad del agua para reportes a la SSPD.
 
-## 🇨🇴 Hecho para la norma colombiana
+## Sobre este repositorio
 
-- **RAS — Resolución 0330 de 2017 y Resolución 0799 de 2021:** presiones con
-  tolerancias por área, presión estática, diámetros mínimos, dotación, pérdidas, factores
-  K1 y K2, incendio con hidrantes simultáneos según la población, disposición y diámetro
-  de hidrantes y velocidad de lavado.
-- **Firma electrónica (Ley 527 de 1999 y Decreto 2364 de 2012)** y ejercicio de la
-  ingeniería con matrícula COPNIA (Ley 842 de 2003).
-- **Reportes a la SSPD:** índice de agua no contabilizada y calidad del agua.
-
----
-
-## 📂 Este repositorio
-
-Publica como **software libre** el código de una versión temprana de Aquality (v9, que
-todavía usa el nombre interno anterior del proyecto). La plataforma actual, reconstruida
-por fases a partir de esta, se desarrolla en un repositorio privado; las capturas de
-arriba son de esa versión actual.
+Aquí está el código de la versión 9 de Aquality, que todavía usa el nombre interno con
+el que empezó el proyecto. La plataforma actual se reconstruyó a partir de ella y se
+desarrolla en un repositorio privado; las capturas de este README son de la versión
+actual.
 
 ```
-src/          API FastAPI, tareas Celery, IA, importador y simulador EPANET
-frontend/     plataforma web (Next.js) y página de presentación
-sql/          esquema PostgreSQL + PostGIS de la v9
-scripts/      instalación, respaldo y utilidades de servidor
+src/          API, tareas en segundo plano, IA, importador y simulador
+frontend/     aplicación web y página de presentación
+sql/          esquema de base de datos de la v9
+scripts/      instalación, respaldos y utilidades
 tests/        pruebas de backend
 grafana/      tableros
 docs/assets/  logo, banner y capturas
 ```
 
-Para ejecutar la v9: copie `.env.example` a `.env`, complete las contraseñas y levante
-`docker compose up -d`. Es una versión temprana, sin el endurecimiento ni las migraciones
-de la versión actual: úsela para estudiar o experimentar, no en producción.
-
----
+Para correr la v9, copie `.env.example` como `.env`, defina las contraseñas y ejecute
+`docker compose up -d`. Es una versión temprana, útil para estudiar el enfoque, no para
+producción.
 
 ## Licencia
 
-Software libre bajo la **GNU Affero General Public License v3.0** ([`LICENSE`](LICENSE)):
-puede usarlo, estudiarlo, modificarlo y redistribuirlo. Si lo ofrece como servicio en
-red, debe publicar el código de su versión con la misma licencia. Se distribuye sin
-ninguna garantía.
+GNU Affero General Public License v3.0. Puede usar, modificar y redistribuir este código;
+si lo ofrece como servicio en red, debe publicar su versión bajo la misma licencia. Texto
+completo en [`LICENSE`](LICENSE).
 
-El nombre **Aquality** y su logo no están cubiertos por la licencia.
+El nombre Aquality y su logo no forman parte de la licencia.
