@@ -1,0 +1,128 @@
+"""
+conftest.py — Fixtures compartidas para tests de BlueMetrics Fase 7.5
+Ejecutar dentro del contenedor:
+    docker exec -e PYTHONPATH=/app/src bm_app python -m pytest tests/ -v
+"""
+import sys, os
+# Inyecta /app/src al path para que pytest resuelva 'from api.core...' dentro de Docker
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from api.core.database import SessionLocal
+from api.core.security import hash_password, create_access_token
+
+
+@pytest.fixture(scope="session")
+def client():
+    from api.main import app
+    with TestClient(app, raise_server_exceptions=True) as c:
+        yield c
+
+
+@pytest.fixture(autouse=True)
+def clear_client_cookies(client):
+    """
+    Garantiza aislamiento de cookies HttpOnly entre tests.
+    
+    Problema resuelto: En Fase 7.5/8, el backend migró JWT a cookies HttpOnly.
+    Con scope="session", el TestClient retenía cookies de tests anteriores,
+    causando falsos negativos en tests que esperaban 401/403 (recibían 200 OK
+    porque el cliente ya estaba autenticado).
+    
+    Solución: Limpiar cookies antes Y después de cada test (autouse=True).
+    Mantiene performance de scope="session" sin contaminación cruzada.
+    """
+    client.cookies.clear()
+    yield
+    client.cookies.clear()
+
+
+@pytest.fixture(scope="session")
+def admin_token(client):
+    """Crea un usuario admin de prueba efímero y retorna un token JWT válido."""
+    test_user = "test_admin_75"
+    test_pass = "SecureTestPass75!"
+
+    # 1. Insertar/actualizar usuario directamente en la BD de prueba
+    with SessionLocal() as db:
+        rol_row = db.execute(text("SELECT id FROM roles WHERE nombre='admin' LIMIT 1")).fetchone()
+        rol_id = rol_row[0] if rol_row else 1
+
+        db.execute(text("""
+            INSERT INTO usuarios (rol_id, username, email, nombre_completo, hashed_password, activo)
+            VALUES (:rol_id, :user, :email, :nombre, :pwd, TRUE)
+            ON CONFLICT (username) DO UPDATE SET hashed_password = EXCLUDED.hashed_password, activo = TRUE
+        """), {
+            "rol_id": rol_id,
+            "user": test_user,
+            "email": "test@admin.local",
+            "nombre": "Test Admin 7.5",
+            "pwd": hash_password(test_pass)
+        })
+        db.commit()
+
+    # 2. Login con las credenciales recién creadas
+    resp = client.post("/api/v1/auth/login", data={
+        "username": test_user,
+        "password": test_pass
+    })
+    assert resp.status_code == 200, f"Login falló: {resp.text}"
+    return resp.json()["access_token"]
+
+
+@pytest.fixture(scope="session")
+def cuadrilla_token(client):
+    """Token de un usuario con rol cuadrilla (rol_id=4)."""
+    test_user = "test_cuadrilla_75"
+    test_pass = "SecureCuadrillaPass75!"
+
+    with SessionLocal() as db:
+        existe = db.execute(text("SELECT id FROM usuarios WHERE username = :u"), {"u": test_user}).fetchone()
+        if not existe:
+            db.execute(text("""
+                INSERT INTO usuarios (username, email, hashed_password, rol_id, activo)
+                VALUES (:u, :e, :h, 4, TRUE)
+            """), {
+                "u": test_user,
+                "e": "test_cuadrilla@test.local",
+                "h": hash_password(test_pass)
+            })
+            db.commit()
+
+    # Generar token directo (suficiente para validación de roles en require_role)
+    return create_access_token({"sub": test_user, "rol_id": 4, "user_id": -1})
+
+
+@pytest.fixture(scope="session")
+def csv_valido():
+    """CSV con coordenadas reales de nodos Cerete."""
+    content = (
+        "conexion_id,periodo_mes,periodo_ano,consumo_m3,latitud,longitud\n"
+        "TEST-CAL-001,4,2025,18.40,8.886,-75.813\n"
+        "TEST-CAL-002,4,2025,22.15,8.889,-75.806\n"
+        "TEST-CAL-003,4,2025,15.80,8.887,-75.803\n"
+    )
+    return ("test_valido.csv", content.encode("utf-8"), "text/csv")
+
+
+@pytest.fixture(scope="session")
+def csv_sin_columnas():
+    content = "conexion_id,consumo_m3\nTEST,10.0\n"
+    return ("test_mal.csv", content.encode("utf-8"), "text/csv")
+
+
+@pytest.fixture(scope="session")
+def csv_consumos_negativos():
+    content = "conexion_id,periodo_mes,periodo_ano,consumo_m3\nTEST,1,2025,-5.0\n"
+    return ("test_neg.csv", content.encode("utf-8"), "text/csv")
+
+
+@pytest.fixture(scope="function")
+def db():
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()

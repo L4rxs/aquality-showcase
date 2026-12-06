@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Sistema "Sala de Control" (ver DESIGN.md)
+   Grafito neutro. El color solo aparece en estados anormales.
+   Los valores viven en :root / .light; @theme solo los expone como utilidades.
+   ───────────────────────────────────────────────────────────────────────── */
+@theme inline {
+  --font-sans: var(--font-atkinson), -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* Superficies */
+  --color-surface-base: var(--surface-base);
+  --color-surface-card: var(--surface-card);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  /* Texto */
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  /* Interacción (foco, enlaces, selección) */
+  --color-steel: var(--steel);
+
+  /* Semáforo operacional */
+  --color-status-warning: var(--status-warning);
+  --color-status-alarm: var(--status-alarm);
+  --color-status-info: var(--status-info);
+
+  /* Datos: segunda serie neutra para gráficas */
+  --color-data-alt: var(--data-alt);
+
+  /* Marca: gris en reposo, azul solo al pasar el cursor o pulsar */
+  --color-brand-rest: var(--brand-rest);
+  --color-brand-a: var(--brand-a);
+  --color-brand-drop: var(--brand-drop);
+
+  /* Mapeos para componentes shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Movimiento */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tema oscuro: el principal (sala de control, luz artificial constante) */
+:root,
+.dark {
+  --surface-base: #141618;
+  --surface-card: #1B1E21;
+  --surface-raised: #23272B;
+  --line: #32373D;
+  --line-strong: #4A5159;
+
+  --fg: #E8EAEC;
+  --fg-muted: #A8AFB7;
+  --fg-subtle: #868E97;
+
+  --steel: #8FB8DE;
+
+  --status-warning: #F2B233;
+  --status-alarm: #FF4D4D;
+  --status-info: #8FB8DE;
+
+  --data-alt: #C6CBD1;
+
+  --brand-rest: #B4BAC1;
+  --brand-a: #3B8FE8;
+  --brand-drop: #8EE3FF;
+  --brand-drop-glow: rgb(142 227 255 / 0.55);
+
+  --duration-fast: 100ms;
+  --duration-normal: 150ms;
+  --duration-slow: 300ms;
+
+  --background: var(--surface-base);
+  --foreground: var(--fg);
+  --card: var(--surface-card);
+  --card-foreground: var(--fg);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--fg);
+  --primary: var(--fg);
+  --primary-foreground: var(--surface-base);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--fg);
+  --muted: var(--surface-raised);
+  --muted-foreground: var(--fg-muted);
+  --accent: var(--surface-raised);
+  --accent-foreground: var(--fg);
+  --destructive: var(--status-alarm);
+  --destructive-foreground: var(--surface-base);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--steel);
+  --radius: 0.375rem;
+}
+
+/* Tema claro: uso en campo con luz directa. Gris claro, no blanco puro. */
+.light {
+  --surface-base: #E6E8EA;
+  --surface-card: #F2F3F4;
+  --surface-raised: #FFFFFF;
+  --line: #C9CDD2;
+  --line-strong: #A3A9B0;
+
+  --fg: #16181B;
+  --fg-muted: #4A5159;
+  --fg-subtle: #646C75;
+
+  --steel: #1E5F99;
+
+  --status-warning: #8A5A00;
+  --status-alarm: #C81E1E;
+  --status-info: #1E5F99;
+
+  --data-alt: #4A5159;
+
+  --brand-rest: #4A5159;
+  --brand-a: #1E6FC4;
+  --brand-drop: #12A4EE;
+  --brand-drop-glow: transparent;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Pantalla completa: el mapa del gemelo ocupa todo el viewport */
+  html, body, #root, [data-nextjs-scroll-focus-boundary] {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Red de seguridad: quien pide menos movimiento no ve animaciones en bucle */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Resplandor de la gota del logo en estado activo (admite variantes: group-hover, etc.) */
+@utility brand-drop-glow {
+  filter: drop-shadow(0 0 5px var(--brand-drop-glow));
+}
+
+/* Alarma sin reconocer: parpadeo por pasos (no desvanecido). Termina visible,
+   así que con "reducir movimiento" queda fija y opaca. */
+@keyframes alarm-blink {
+  0%, 49% { opacity: 1; }
+  50%, 99% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+@layer utilities {
+  .alarm-unack {
+    animation: alarm-blink 1.2s steps(1) infinite;
+  }
+
+  .metric-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Barras desplazables sin barra visible (navegación de módulos) */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
