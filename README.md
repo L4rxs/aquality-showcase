@@ -22,9 +22,8 @@
 </p>
 
 > **Repositorio de presentación.** El desarrollo de Aquality vive en un repositorio privado.
-> Aquí se publican la presentación del producto, sus capturas y, en
-> [`codigo-v9/`](codigo-v9/), el código de una **versión temprana** (v9, con su nombre
-> interno anterior) como muestra de trabajo. La versión actual, reconstruida por fases con
+> Aquí se publican la presentación del producto, sus capturas y el código de una
+> **versión temprana** (v9, con su nombre interno anterior) como muestra de trabajo. La versión actual, reconstruida por fases con
 > el estándar descrito abajo, no se publica. Todo el contenido es software propietario:
 > ver [`LICENSE`](LICENSE).
 
@@ -50,6 +49,31 @@
 | **Cierres en segundos** | Encuentra las válvulas reales de aislamiento y simula el cierre sobre la red completa: unos 15 s en una red de 5.000 nodos, con la zona afectada dibujada en el mapa. |
 | **De la oficina al campo** | La oficina prepara la visita (puntos sugeridos por incertidumbre, presión esperada a la hora de la visita, hoja PDF con QR y enlace de solo lectura para el celular) y las lecturas vuelven a subir la confianza del modelo. |
 | **Listo para producción** | Docker Compose de producción, respaldos cifrados con age y restauración verificada, almacén de objetos con bloqueo de retención (SeaweedFS, AWS S3 o Azure Blob) y workers sin estado que escalan en varios servidores. |
+
+## Capturas (versión actual)
+
+Plataforma funcionando con una **red de demostración** (sintética, construida con
+información pública; no son datos de un operador) sobre el mapa base de CARTO.
+
+<p align="center">
+  <img src="docs/assets/capturas/01-mapa.png" alt="Mapa de la red con presiones por nodo, alarmas y panel de confianza del modelo N0–N3" width="100%"><br>
+  <sub><b>Mapa:</b> presión de cada nodo frente a la norma, alarmas y confianza del modelo (N0–N3), con línea de tiempo de la simulación.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/capturas/03-cierre.png" alt="Análisis de cierre de una tubería con válvulas reales y zona de cierre"><br><sub><b>Cierres:</b> válvulas reales de aislamiento, nodos sin servicio y zona afectada, sobre los 4.981 nodos de la red.</sub></td>
+    <td width="50%"><img src="docs/assets/capturas/04-auditoria.png" alt="Auditoría normativa de un proyecto con hallazgos en el mapa"><br><sub><b>Auditoría normativa:</b> proyecto acoplado a la red existente, seis escenarios y hallazgos con su artículo de la Res. 0330.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/capturas/02-anadir-red.png" alt="Informe previo al añadir una red EPANET"><br><sub><b>Añadir red:</b> informe previo de cualquier <code>.inp</code> (sistema de coordenadas, topología, simulación de prueba) antes de confirmar.</sub></td>
+    <td width="50%"><img src="docs/assets/capturas/07-visitas.png" alt="Plan de visita de campo con puntos de medición"><br><sub><b>Visitas de campo:</b> la oficina elige qué medir y por qué; hoja PDF con QR y enlace de solo lectura para la cuadrilla.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/capturas/08-calibracion.png" alt="Calibración del modelo con versiones"><br><sub><b>Calibración:</b> comparación con el modelo activo y promoción solo con aprobación explícita, con historial de versiones.</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Módulos
 
@@ -142,10 +166,17 @@ en AWS y Azure.
 
 ## Contenido de este repositorio
 
+Código de la versión temprana v9, sin datos, respaldos, modelos de red ni secretos:
+
 ```
-docs/assets/   logo, banner y capturas de la plataforma
-codigo-v9/     código de una versión temprana (backend FastAPI, frontend Next.js, SQL,
-               scripts y pruebas), sin datos, respaldos, modelos de red ni secretos
+src/           backend: API FastAPI, tareas Celery, importador y simulador EPANET (WNTR)
+frontend/      plataforma web (Next.js) y página de presentación
+sql/           esquema PostgreSQL + PostGIS de esa versión
+scripts/       instalación, respaldo y utilidades de servidor
+tests/         pruebas de backend
+grafana/       tableros y fuentes de datos
+docs/assets/   logo, banner y capturas de la versión actual
+docker-compose*.yml, Dockerfile*, Caddyfile*   despliegue con Docker
 LICENSE        licencia propietaria: la publicación no otorga ningún derecho de uso
 ```
 
