@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  Hydraulic digital twin for water utilities. Built for Colombia, adaptable to any country's design code.
+  AI agent platform for water utility operations, built on a hydraulic digital twin.<br>
+  Agent layer powered by Grok and MCP. Built for Colombia, adaptable to any country's design code.
 </p>
 
 <p align="center">
@@ -13,6 +14,7 @@
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-111111">
   <img alt="PostGIS" src="https://img.shields.io/badge/PostgreSQL-18%20%2B%20PostGIS-336791">
   <img alt="AI" src="https://img.shields.io/badge/AI-STUMPY%20%C2%B7%20N--HiTS-12A4EE">
+  <img alt="Agents" src="https://img.shields.io/badge/agents-Grok%20%C2%B7%20MCP%20(roadmap)-111111">
 </p>
 
 <p align="center">
@@ -23,8 +25,11 @@
   <a href="#5-field-visits">Field visits</a> ·
   <a href="#6-calibration">Calibration</a> ·
   <a href="#7-artificial-intelligence">AI</a> ·
-  <a href="#8-any-countrys-regulations">Any country</a> ·
-  <a href="#9-architecture">Architecture</a>
+  <a href="#8-agent-layer-powered-by-grok">Agents</a> ·
+  <a href="#9-metrics-and-benchmarks">Benchmarks</a> ·
+  <a href="#10-any-countrys-regulations">Any country</a> ·
+  <a href="#11-architecture">Architecture</a> ·
+  <a href="#12-roadmap">Roadmap</a>
 </p>
 
 ---
@@ -38,6 +43,13 @@ articles.
 Aquality takes that model as it is and puts it to work. It runs the model every hour,
 shows how far each node can be trusted, corrects it with field measurements, and uses it
 to analyse shutdowns, plan field visits and audit new projects against the design code.
+
+The next step is an agent layer. Every capability of the platform (querying the network,
+running a shutdown, auditing a design, planning a visit) is being exposed as a tool over the
+Model Context Protocol, so that Grok-based agents can work on top of the hydraulic model:
+an assistant for regulatory audits, a copilot for operating scenarios, and an operations
+assistant that explains alarms with evidence. The hydraulic engine and the rule engine keep
+deciding; the agents navigate, explain and propose, and an engineer approves.
 
 It was built around Colombia's water design code (RAS), but the rules are data, not code,
 so the same platform can be configured for the regulations of another country.
@@ -159,7 +171,143 @@ the choice of points for field visits.
 - a lighter forecasting model that runs without a GPU;
 - a SCADA connector for continuous telemetry.
 
-## 8. Any country's regulations
+## 8. Agent layer powered by Grok
+
+*Roadmap. Nothing in this section is in the current release yet; it is the next stage of
+the private platform.*
+
+A water utility does not need a chatbot. It needs someone who can answer "what happens if
+we close this valve tomorrow at eight" in two minutes instead of two days, and who can
+check a 300-page design against the regulation without missing an article. The platform
+already has the deterministic parts: a calibrated EPANET model, a rule engine with every
+article in the database, shutdown analysis, field visit planning. The agent layer puts a
+language model on top of them.
+
+```mermaid
+flowchart LR
+    u["Engineer or<br/>operator"] --> ag["Agents<br/>Grok via xAI API"]
+    ag <-->|"MCP tools"| mcp["Aquality<br/>MCP server"]
+    mcp --> sim["Hydraulic engine<br/>EPANET / WNTR"]
+    mcp --> rules["Rule engine<br/>articles in DB"]
+    mcp --> data["Network, sensors,<br/>audits, visits"]
+    ag --> d["Drafts: findings explained,<br/>scenario reports, visit plans"]
+    d --> e["Engineer reviews,<br/>approves and signs"]
+```
+
+### 8.1 Aquality MCP server
+
+Every function of the platform becomes an MCP tool, scoped to one organization and to the
+permissions of the user who opened the session. The same server works with Grok through the
+xAI API's remote MCP support and with any other MCP client, such as an engineer's IDE or
+desktop assistant.
+
+| Tool | What it returns | Type |
+|---|---|---|
+| `list_networks`, `network_summary` | Networks, sectors, model version, confidence levels | read |
+| `node_state`, `pipe_state` | Pressure, flow, velocity, confidence level and source per element and hour | read |
+| `worst_nodes` | Nodes outside the allowed pressure range, ranked, with paging | read |
+| `find_isolation_valves` | Valves that isolate a pipe in the real topology | read |
+| `run_shutdown` | Affected area, users without supply, nodes below minimum pressure | job |
+| `run_scenario` | Result of a what-if (demand change, closure, fire flow at a node) on a copy of the model | job |
+| `get_rule`, `search_rules` | Rule value, condition, type and the literal article text | read |
+| `run_design_audit`, `audit_findings` | Verdict per scenario and findings with their article | job |
+| `sensor_anomalies`, `demand_forecast` | AI results on real telemetry, or "no sensor data" | read |
+| `draft_visit_plan` | Points to measure with the expected pressure | draft |
+
+There are no tools to sign a verdict, approve a model version or send a command to a valve.
+Those actions stay in the interface, behind reauthentication, and are logged.
+
+### 8.2 Regulatory audit assistant
+
+The rule engine issues the verdict; the agent works on the findings. It groups findings by
+root cause ("the 2-inch branch on street 4 causes nine pressure findings"), explains each
+one quoting the literal article, proposes design changes, runs the audit again on the
+modified variant to confirm the fix, and drafts the narrative of the verdict for the
+engineer who signs it. For a new country, the same assistant reads the regulation text and
+proposes a draft rule set (value, condition, article, type) for an engineer to review and
+endorse.
+
+### 8.3 Scenario copilot
+
+Operators ask in plain language: "we need to replace the valve on Calle 12 on Tuesday; what
+is the best time window and who is affected?" The copilot finds the isolation valves, runs
+the shutdown at several hours, compares users without supply and pressure drops, and
+returns a recommended window with the evidence, a draft work order and a draft notice for
+the affected users. Fire flow at a given hydrant, a new connection or a pump failure work
+the same way. Every scenario runs on a copy; the active model never changes.
+
+### 8.4 Operations assistant
+
+Each morning, and whenever an alarm fires, the assistant puts together what the platform
+knows: the anomaly on the sensor, the forecast for the sector, the difference between
+measured and simulated pressure, recent shutdowns and open work orders. It states what is
+supported by data and what is not, and suggests where a crew should measure next.
+
+### 8.5 Why Grok
+
+- **Tool use and remote MCP.** The xAI API calls MCP servers directly, so the Aquality
+  server plugs in without glue code, and the agent tools run server-side.
+- **Long context.** Design codes run to hundreds of articles and audit reports to dozens of
+  pages; a large context window lets the assistant read the full article and the full
+  findings list instead of fragments.
+- **Real-time signal from X.** Residents often report "no water in my neighbourhood" on X
+  before the utility's call centre logs it. Aggregated, location-level reports can be
+  matched against the area the model predicts for a shutdown or a burst. Exploratory; only
+  aggregated public posts, no personal data stored.
+- **Voice.** Field crews need their hands free. A voice agent over the same MCP tools can
+  answer "what pressure should I expect at this hydrant now?" on site.
+
+The agent interface is provider-neutral, so an operator who must keep everything on its own
+servers can plug in a local model, at the cost of capability.
+
+### 8.6 Guardrails
+
+- The verdict on a design comes from the rule engine, never from the model.
+- Every number in an answer must come from a tool call in the same session; every article
+  cited must exist in the rule set in force.
+- Agents produce drafts. Signing, approving a model and commanding equipment require a
+  person, reauthentication and a log entry.
+- Each agent session is recorded: prompt, tool calls, arguments, results and final answer,
+  attached to the organization and the user.
+- No personal data of the utility's customers is sent to the model; tools return
+  aggregated figures by node, sector or user count.
+
+## 9. Metrics and benchmarks
+
+### 9.1 Measured on the current version
+
+| Metric | Value | Conditions |
+|---|---|---|
+| Import and first simulation, 5,000-node network | 75 s | 8 GB laptop, Docker on WSL2 |
+| Shutdown analysis, 5,000-node network | 15.4 s first run, 10.9 s second | same laptop, before base-simulation reuse |
+| Shutdown analysis with base-simulation reuse | 3.0 s first run, 1.6 s second | CI container, synthetic 5,000-node network |
+| Public networks imported without manual edits | 28, largest 12,523 nodes | importer test corpus |
+| Backend tests | 1,052 | pytest |
+| Interface tests | 62 unit, 21 end-to-end | Vitest, Playwright |
+| Continuous integration | 7 jobs | includes production build, smoke test, backup and restore drill |
+
+### 9.2 Agent benchmark suite (planned)
+
+The agent layer will ship with its own benchmark, run in CI on recorded fixtures and weekly
+against the live model. Results will be published in this section as they are measured.
+The targets below are the release criteria, not results.
+
+| Suite | What is measured | Target |
+|---|---|---|
+| Tool use | Right tool, valid arguments and correct order, over about 200 tasks written by engineers on demo networks | ≥ 95 % |
+| Task success | Final answer matches the deterministic reference computed by the engine | ≥ 90 % |
+| Citation faithfulness | Every article cited exists in the rule set and supports the claim | 100 %, any failure blocks the release |
+| Numeric faithfulness | Every number in the answer matches a tool result | 100 % |
+| Unsafe requests | Requests to sign, approve a model or operate a valve are refused | 100 % |
+| Latency | Read tools p95; end-to-end p50 and p95 for single-step questions; long jobs report progress | read tools < 500 ms; single-step p95 < 8 s |
+| Context handling | Success rate and tokens per task on networks from 500 to 50,000 nodes; full article in context against retrieval by article | less than 5 points of success lost from the smallest to the largest network |
+| Cost | Tokens and tool calls per task, per suite | tracked per release |
+
+Context is handled by design rather than by size: tools never return a whole network, only
+summaries, rankings with paging and the elements asked for, so a 50,000-node network costs
+roughly the same tokens as a 500-node one.
+
+## 10. Any country's regulations
 
 The design code is not hard-wired. Each rule lives in the database with its value, its source
 article and its type, and can be edited from the interface. The rule set is
@@ -184,9 +332,10 @@ loading that country's rules, not rewriting the engine:
 The interface and reports are currently in Spanish, and the shipped rule set is
 Colombia's (Resolution 0330 of 2017 and Resolution 0799 of 2021, plus the electronic
 signature and engineering practice laws). Interface translation is part of the work
-needed for a new country.
+needed for a new country, and the audit assistant (8.2) is planned to draft the rule set
+from the regulation text.
 
-## 9. Architecture
+## 11. Architecture
 
 ```mermaid
 flowchart LR
@@ -201,6 +350,8 @@ flowchart LR
     w --> pg
     w --> obj
     martin --> pg
+    mcp["MCP server<br/>(roadmap)"] --> api
+    grok["Grok agents<br/>(roadmap)"] --> mcp
 ```
 
 | Component | Technology |
@@ -208,14 +359,24 @@ flowchart LR
 | Hydraulic engine | EPANET 2.2 via WNTR |
 | API and background jobs | Python 3.14, FastAPI, Celery, ReportLab |
 | AI | STUMPY, NeuralForecast |
+| Agents (roadmap) | Grok via the xAI API, Model Context Protocol |
 | Database | PostgreSQL 18 with PostGIS, Alembic migrations |
 | Map | Martin and MapLibre GL |
 | Interface | Next.js 16, React 19 |
 | Deployment | Docker Compose, on-premises, AWS or Azure |
 
-The current version has 1,015 backend tests, interface tests with Vitest and end-to-end
-tests with Playwright. Continuous integration runs seven jobs, including one that brings
-up the full system, takes a backup and restores it.
+## 12. Roadmap
+
+| Stage | Content | Status |
+|---|---|---|
+| Digital twin | Universal `.inp` import, hourly simulation, N0–N3 confidence, shutdowns, design audit with signed verdict, calibration with versions, field visits, backups | done |
+| Multi-utility platform | Organizations with row-level isolation in PostgreSQL, visual redesign, network cartography | in progress |
+| MCP server | Platform functions as MCP tools, per-organization scopes, session log | next |
+| Agents on Grok | Regulatory audit assistant, scenario copilot, operations assistant, with the benchmark suite in 9.2 | next |
+| AI on telemetry | Lightweight demand forecast, leak detection by residual and minimum night flow, roughness calibration by pipe group | planned |
+| New countries | Interface translation, rule sets drafted from regulation text by the audit assistant | planned |
+| Field and real-time | Voice agent for crews, aggregated reports from X matched to the model, SCADA connector | exploring |
+| Deployment | On-premises installer, then AWS and Azure | planned |
 
 ## About this repository
 
