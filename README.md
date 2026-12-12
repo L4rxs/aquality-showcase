@@ -58,7 +58,7 @@ so the same platform can be configured for the regulations of another country.
 
 ## 1. Network map
 
-<img src="docs/assets/capturas/01-mapa.png" alt="Network map with pressure per node, alarms and model confidence" width="100%">
+<img src="docs/assets/capturas/01-mapa.webp" alt="Network map with pressure per node, alarms and model confidence" width="100%">
 
 The whole network on a real basemap, served as vector tiles.
 
@@ -70,9 +70,15 @@ The confidence panel puts every node in one of four levels: N0 (topology only), 
 (simulated), N2 (calibrated with billing data) and N3 (checked against a field
 measurement). It is always clear whether a number comes from the model or from a gauge.
 
+<img src="docs/assets/capturas/06-lanzador-mapa.webp" alt="Module launcher open over the map, with the modules grouped by task" width="100%">
+
+Every module opens from a launcher over the map (Ctrl+K), grouped by task: operations,
+field, model, management and administration. It works entirely from the keyboard and
+respects the system's reduced-motion setting.
+
 ## 2. Adding a network
 
-<img src="docs/assets/capturas/02-anadir-red.png" alt="Pre-import report for an EPANET network" width="100%">
+<img src="docs/assets/capturas/02-anadir-red.webp" alt="Pre-import report for an EPANET network" width="100%">
 
 Upload the `.inp` file exactly as the consultant delivered it. Before accepting it, the
 platform produces a report with the file encoding, the coordinate reference system, the
@@ -83,23 +89,27 @@ A network of about 5,000 nodes is imported and simulated in just over a minute.
 
 ## 3. Shutdown analysis
 
-<img src="docs/assets/capturas/03-cierre.png" alt="Shutdown analysis of a pipe with the real isolation valves and the affected area" width="100%">
+<img src="docs/assets/capturas/03-cierre.webp" alt="Shutdown analysis of a pipe with the real isolation valves and the affected area" width="100%">
 
 Pick the pipe that needs work. The platform finds the valves that isolate it in the real
 topology, simulates the network with and without the shutdown, and marks the affected
 area: nodes left without supply, nodes that drop below the minimum pressure, and nodes
-that were already below it and get worse. On a 5,000-node network this takes about 15
-seconds.
+that were already below it and get worse. On a 5,000-node network this takes about 8
+seconds, or about 20 seconds the first time after a restart.
 
 The result can be printed as a draft work order.
 
 ## 4. Design code audit
 
-<img src="docs/assets/capturas/04-auditoria.png" alt="Design code audit of a project connected to the existing network" width="100%">
+<img src="docs/assets/capturas/04-auditoria.webp" alt="Design code audit of a project connected to the existing network" width="100%">
 
 A new development's network design is connected to the existing network at its tie-in
 points and simulated in six scenarios: static, peak hour, fire flow, flushing, a 72-hour
 extended period and the conditions declared by the designer.
+
+The project is also judged by what it does to the people already connected. The network
+is simulated without the project and with it, and every existing user whose pressure
+drops is listed, with those who cross a regulatory limit always shown first and in full.
 
 Every finding cites the article of the regulation it comes from. Only rules taken from
 the regulation itself can reject a design; technical or operational criteria produce
@@ -112,7 +122,7 @@ be voided and replaced, and both actions are logged.
 
 ## 5. Field visits
 
-<img src="docs/assets/capturas/07-visitas.png" alt="Field visit plan with the points to measure" width="100%">
+<img src="docs/assets/capturas/07-visitas.webp" alt="Field visit plan with the points to measure" width="100%">
 
 The office plans the visit before the crew leaves. The platform suggests where to
 measure, giving priority to the nodes with the most uncertainty and to critical points
@@ -123,7 +133,7 @@ crew's phones. Once the readings are entered, those nodes move to N3.
 
 ## 6. Calibration
 
-<img src="docs/assets/capturas/08-calibracion.png" alt="Model calibration with versions" width="100%">
+<img src="docs/assets/capturas/08-calibracion.webp" alt="Model calibration with versions" width="100%">
 
 Billing data and field measurements produce a candidate model, which is compared with the
 active one. The candidate only replaces the active model when someone approves it. Every
@@ -135,6 +145,12 @@ know which model a decision was based on.
 The AI modules work on sensor telemetry, never on the simulator's own output. If a
 network has no sensors, or not enough data, the screen says so and produces no alerts or
 forecasts.
+
+<img src="docs/assets/capturas/05-telemetria.webp" alt="Telemetry module with pressure, flow and residual chlorine sensors, each with its 24-hour series and normal band" width="100%">
+
+Each sensor shows its 24-hour series, its trend and its normal band; anything outside the
+band or offline is stated in words. The screenshot uses test readings loaded only for the
+capture.
 
 ```mermaid
 flowchart LR
@@ -279,12 +295,13 @@ servers can plug in a local model, at the cost of capability.
 | Metric | Value | Conditions |
 |---|---|---|
 | Import and first simulation, 5,000-node network | 75 s | 8 GB laptop, Docker on WSL2 |
-| Shutdown analysis, 5,000-node network | 15.4 s first run, 10.9 s second | same laptop, before base-simulation reuse |
+| Shutdown analysis, 4,981-node network | 20.8 s first run after a restart, 7.9 s second | same laptop |
+| Animated flow on the map | 58 fps | same laptop, Chrome |
 | Shutdown analysis with base-simulation reuse | 3.0 s first run, 1.6 s second | CI container, synthetic 5,000-node network |
 | Public networks imported without manual edits | 28, largest 12,523 nodes | importer test corpus |
-| Backend tests | 1,052 | pytest |
-| Interface tests | 62 unit, 21 end-to-end | Vitest, Playwright |
-| Continuous integration | 7 jobs | includes production build, smoke test, backup and restore drill |
+| Backend tests | 1,114 | pytest |
+| Interface tests | 115 unit, 41 end-to-end | Vitest, Playwright, with WCAG 2.2 AA checks and visual regression |
+| Continuous integration | 8 jobs | includes production build, smoke test, backup and restore drill |
 
 ### 9.2 Agent benchmark suite (planned)
 
@@ -370,7 +387,7 @@ flowchart LR
 | Stage | Content | Status |
 |---|---|---|
 | Digital twin | Universal `.inp` import, hourly simulation, N0–N3 confidence, shutdowns, design audit with signed verdict, calibration with versions, field visits, backups | done |
-| Multi-utility platform | Organizations with row-level isolation in PostgreSQL, visual redesign, network cartography | in progress |
+| Multi-utility platform | Organizations with row-level isolation in PostgreSQL, visual redesign, network cartography | done |
 | MCP server | Platform functions as MCP tools, per-organization scopes, session log | next |
 | Agents on Grok | Regulatory audit assistant, scenario copilot, operations assistant, with the benchmark suite in 9.2 | next |
 | AI on telemetry | Lightweight demand forecast, leak detection by residual and minimum night flow, roughness calibration by pipe group | planned |
